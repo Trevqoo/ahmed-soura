@@ -7,7 +7,7 @@
 [![Status](https://img.shields.io/badge/Production-Certified-lime?style=for-the-badge)](#)
 
 > **Plateforme culturelle, scénique et e-commerce officielle** pour le danseur, chorégraphe international et fondateur **Ahmed Soura** & la **Compagnie Yongonlon**.
-> Conçue, développée et déployée par **Jean Steve Pare ([@Ipromo26](https://github.com/Ipromo26))**.
+> Conçue, développée et déployée par **Jean Steve Pare ([@Trevqoo](https://github.com/Trevqoo))**.
 
 ---
 
@@ -68,7 +68,7 @@ ahmed-soura/
 
 ```bash
 # 1. Cloner le dépôt
-git clone https://github.com/Ipromo26/ahmed-soura.git
+git clone https://github.com/Trevqoo/ahmed-soura.git
 cd ahmed-soura
 
 # 2. Installer les dépendances
@@ -87,7 +87,7 @@ npm run start
 ## 👤 Conception & Réalisation
 
 **Jean Steve Pare**  
-- **GitHub :** [@Ipromo26](https://github.com/Ipromo26)  
+- **GitHub :** [@Trevqoo](https://github.com/Trevqoo)  
 - **Profil :** Technical Product Manager & Full Stack Developer  
 - **Spécialité :** Architecture logicielle moderne, plateformes SaaS scalables, e-commerce haute conversion.
 
