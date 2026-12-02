@@ -53,11 +53,13 @@ export default function ReservationPage() {
   const { t, lang } = useLanguage();
   const { slots, disciplines, createBooking } = useBooking();
   const activeDisciplines = disciplines && disciplines.length > 0 ? disciplines : t.classes.items;
+  const openSlots = slots.filter((s) => s.isOpen);
+  const hasOpenSlots = openSlots.length > 0;
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [selectedService, setSelectedService] = useState<ClassItem | DanceDiscipline>(activeDisciplines[0] || t.classes.items[0]);
   const [formData, setFormData] = useState({
-    date: "2026-10-14",
-    timeSlot: "18:30 - 20:00",
+    date: openSlots[0]?.date || "",
+    timeSlot: openSlots[0] ? `${openSlots[0].startTime} - ${openSlots[0].endTime}` : "",
     name: "",
     email: "",
     phone: "",
@@ -75,22 +77,19 @@ export default function ReservationPage() {
   const formattedTotalPrice = `${totalAmount} € (${numParticipants} × ${unitPrice} €)`;
 
   // Slots matching selected date
-  const daySlots = slots.filter((s) => s.date === formData.date && s.isOpen);
-
-  // Fallback slots if no specific slot created for that date
-  const defaultTimeSlots = [
-    "10:00 - 11:30 (Matinée)",
-    "14:00 - 15:30 (Après-midi)",
-    "18:30 - 20:00 (Soirée)",
-  ];
+  const daySlots = openSlots.filter((s) => s.date === formData.date);
 
   // Distinct upcoming dates with open slots
   const availableUpcomingDates = Array.from(
-    new Set(slots.filter((s) => s.isOpen).map((s) => s.date))
+    new Set(openSlots.map((s) => s.date))
   ).sort().slice(0, 5);
 
   const handleNext = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!hasOpenSlots) return;
+    if (currentStep === 2 && (!formData.date || daySlots.length === 0 || !formData.timeSlot)) {
+      return;
+    }
     if (currentStep < 5) {
       setCurrentStep(currentStep + 1);
     } else if (currentStep === 5) {
@@ -102,24 +101,9 @@ export default function ReservationPage() {
         ? "Payable on site at studio (Cash / Card) — Guaranteed" 
         : "Règlement sur place au studio (Espèces / Carte) — Garanti";
 
-      createBooking({
-        id: generatedRef,
-        clientName: formData.name,
-        clientEmail: formData.email,
-        clientPhone: formData.phone,
-        discipline: selectedService.title,
-        date: formData.date,
-        timeSlot: formData.timeSlot,
-        level: formData.level,
-        participants: numParticipants,
-        totalPrice: formattedTotalPrice,
-        paymentStatus: paymentStatusText,
-        notes: formData.message,
-      });
-
-      // Dispatch real confirmation & official receipt emails in background
+      // Dispatch real confirmation & official receipt emails
       try {
-        await fetch("/api/bookings", {
+        const res = await fetch("/api/bookings", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -138,11 +122,29 @@ export default function ReservationPage() {
             locale: lang,
           }),
         });
+        if (!res.ok) {
+          setIsSubmitting(false);
+          return;
+        }
+        createBooking({
+          id: generatedRef,
+          clientName: formData.name,
+          clientEmail: formData.email,
+          clientPhone: formData.phone,
+          discipline: selectedService.title,
+          date: formData.date,
+          timeSlot: formData.timeSlot,
+          level: formData.level,
+          participants: numParticipants,
+          totalPrice: formattedTotalPrice,
+          paymentStatus: paymentStatusText,
+          notes: formData.message,
+        });
+        setCurrentStep(6);
       } catch (err) {
         console.warn("[BOOKING DISPATCH]", err);
       } finally {
         setIsSubmitting(false);
-        setCurrentStep(6);
       }
     }
   };
@@ -182,36 +184,38 @@ export default function ReservationPage() {
           </div>
 
           {/* Steps Indicator Progress Bar */}
-          <div className="pt-8 grid grid-cols-6 gap-2 text-[10px] uppercase tracking-wider font-semibold text-center">
-            {["Discipline", "Créneau", "Coordonnées", "Niveau", "Récapitulatif", "Confirmation"].map(
-              (stepName, index) => {
-                const stepNum = index + 1;
-                const isActive = currentStep === stepNum;
-                const isPassed = currentStep > stepNum;
+          {hasOpenSlots && (
+            <div className="pt-8 grid grid-cols-6 gap-2 text-[10px] uppercase tracking-wider font-semibold text-center">
+              {["Discipline", "Créneau", "Coordonnées", "Niveau", "Récapitulatif", "Confirmation"].map(
+                (stepName, index) => {
+                  const stepNum = index + 1;
+                  const isActive = currentStep === stepNum;
+                  const isPassed = currentStep > stepNum;
 
-                return (
-                  <div key={index} className="flex flex-col items-center gap-1.5">
-                    <div
-                      className={`w-full h-1.5 rounded-full transition-all ${
-                        isActive
-                          ? "bg-lime shadow-[0_0_10px_rgba(198,242,59,0.5)]"
-                          : isPassed
-                          ? "bg-emerald-500"
-                          : "bg-zinc-800"
-                      }`}
-                    />
-                    <span
-                      className={`hidden sm:block truncate ${
-                        isActive ? "text-lime font-bold" : isPassed ? "text-zinc-300" : "text-zinc-500"
-                      }`}
-                    >
-                      {stepName}
-                    </span>
-                  </div>
-                );
-              }
-            )}
-          </div>
+                  return (
+                    <div key={index} className="flex flex-col items-center gap-1.5">
+                      <div
+                        className={`w-full h-1.5 rounded-full transition-all ${
+                          isActive
+                            ? "bg-lime shadow-[0_0_10px_rgba(198,242,59,0.5)]"
+                            : isPassed
+                            ? "bg-emerald-500"
+                            : "bg-zinc-800"
+                        }`}
+                      />
+                      <span
+                        className={`hidden sm:block truncate ${
+                          isActive ? "text-lime font-bold" : isPassed ? "text-zinc-300" : "text-zinc-500"
+                        }`}
+                      >
+                        {stepName}
+                      </span>
+                    </div>
+                  );
+                }
+              )}
+            </div>
+          )}
         </div>
       </section>
 
@@ -219,7 +223,59 @@ export default function ReservationPage() {
       <section className="py-16 bg-[#080808] flex-1">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="bg-zinc-950 p-6 sm:p-10 rounded-2xl border border-white/15 shadow-2xl">
-            {currentStep < 6 ? (
+            {!hasOpenSlots ? (
+              <div className="py-8 text-center space-y-6">
+                <div className="w-16 h-16 rounded-full bg-zinc-900 border border-white/10 text-lime flex items-center justify-center mx-auto">
+                  <Calendar className="w-8 h-8" />
+                </div>
+
+                <div className="space-y-3">
+                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-white/10 text-zinc-300 text-[11px] font-mono uppercase tracking-widest">
+                    {lang === "en" ? "Bookings Temporarily Closed" : "Réservations temporairement fermées"}
+                  </span>
+                  <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white">
+                    {lang === "en"
+                      ? "No upcoming appointments available at the moment"
+                      : "Aucun rendez-vous disponible pour le moment"}
+                  </h2>
+                  <p className="text-sm sm:text-base text-zinc-400 max-w-xl mx-auto leading-relaxed">
+                    {lang === "en"
+                      ? "Ahmed Soura currently has no upcoming classes, workshops, or appointments scheduled. Online booking is temporarily paused so no one travels unnecessarily. Feel free to contact us directly for inquiries or to be notified when new dates open."
+                      : "Ahmed Soura n'a actuellement aucun cours, atelier ni rendez-vous programmé. Les réservations sont momentanément fermées afin d'éviter tout déplacement inutile. N'hésitez pas à nous contacter directement pour toute question ou pour être prévenu dès l'ouverture des prochaines dates."}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                  <Link
+                    href="/contact"
+                    className="inline-flex items-center gap-2 bg-lime hover:bg-lime-light text-black font-bold text-xs uppercase tracking-wider px-6 py-3.5 rounded-full transition-all shadow-md"
+                  >
+                    <Mail className="w-4 h-4" />
+                    <span>{lang === "en" ? "Contact Ahmed Soura" : "Contacter Ahmed Soura"}</span>
+                  </Link>
+
+                  <a
+                    href="https://wa.me/491637173662"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 bg-[#25D366] hover:bg-[#20bd5a] text-black font-bold text-xs uppercase tracking-wider px-6 py-3.5 rounded-full transition-all shadow-md"
+                  >
+                    <MessageCircle className="w-4 h-4 fill-black" />
+                    <span>WhatsApp</span>
+                  </a>
+                </div>
+
+                <div className="pt-2">
+                  <Link
+                    href="/"
+                    className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wider text-zinc-400 hover:text-lime transition-colors"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>{lang === "en" ? "Back to homepage" : "Retour à l'accueil"}</span>
+                  </Link>
+                </div>
+              </div>
+            ) : currentStep < 6 ? (
               <form onSubmit={handleNext} className="space-y-6">
                 {/* Step 1: Select Service */}
                 {currentStep === 1 && (
@@ -406,28 +462,10 @@ export default function ReservationPage() {
                             })}
                           </div>
                         ) : (
-                          <div className="space-y-2">
-                            <p className="text-xs text-zinc-400 mb-2">
-                              Aucune session collective pré-programmée ce jour-là. Vous pouvez demander un créneau sur-mesure :
-                            </p>
-                            {defaultTimeSlots.map((slot) => (
-                              <label
-                                key={slot}
-                                className={"flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all " +
-                                  (formData.timeSlot === slot
-                                    ? "bg-zinc-900 border-lime text-white font-semibold"
-                                    : "bg-zinc-900/40 border-white/10 text-zinc-300 hover:border-white/20")}
-                              >
-                                <input
-                                  type="radio"
-                                  name="timeSlot"
-                                  checked={formData.timeSlot === slot}
-                                  onChange={() => setFormData({ ...formData, timeSlot: slot })}
-                                  className="text-lime focus:ring-lime"
-                                />
-                                <span className="text-sm">{slot}</span>
-                              </label>
-                            ))}
+                          <div className="p-4 rounded-xl bg-zinc-900/60 border border-white/10 text-xs text-zinc-400">
+                            {lang === "en"
+                              ? "No session is scheduled on this date. Please select one of the available scheduled dates above."
+                              : "Aucune séance n'est programmée à cette date. Veuillez choisir l'une des dates disponibles ci-dessus."}
                           </div>
                         )}
                       </div>

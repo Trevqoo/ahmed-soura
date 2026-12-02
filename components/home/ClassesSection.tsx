@@ -18,9 +18,11 @@ import {
 } from "lucide-react";
 
 export const ClassesSection: React.FC = () => {
-  const { t } = useLanguage();
-  const { disciplines } = useBooking();
+  const { t, lang } = useLanguage();
+  const { disciplines, slots } = useBooking();
   const activeClasses = disciplines && disciplines.length > 0 ? disciplines : t.classes.items;
+  const activeLiveSlots = slots.filter((s) => s.isOpen);
+  const hasUpcomingSessions = activeLiveSlots.length > 0 || t.classes.schedule.length > 0;
   const [selectedClass, setSelectedClass] = useState<ClassItem | DanceDiscipline | null>(null);
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [bookingStep, setBookingStep] = useState<number>(1);
@@ -85,8 +87,12 @@ export const ClassesSection: React.FC = () => {
             {activeClasses.map((item) => (
               <div
                 key={item.id}
-                className="p-6 rounded-xl bg-zinc-900/80 border border-white/10 hover:border-lime/50 transition-all duration-300 flex flex-col justify-between group cursor-pointer hover:bg-zinc-900"
-                onClick={() => handleOpenBooking(item)}
+                className={`p-6 rounded-xl bg-zinc-900/80 border border-white/10 hover:border-lime/50 transition-all duration-300 flex flex-col justify-between group hover:bg-zinc-900 ${
+                  hasUpcomingSessions ? "cursor-pointer" : ""
+                }`}
+                onClick={() => {
+                  if (hasUpcomingSessions) handleOpenBooking(item);
+                }}
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -112,10 +118,20 @@ export const ClassesSection: React.FC = () => {
                   <span className="text-xs font-semibold text-zinc-300">
                     {item.level}
                   </span>
-                  <a href="/reservation" className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-lime hover:bg-lime-light text-black font-bold text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(198,242,59,0.3)] transition-all transform hover:-translate-y-0.5">
-                    <span>Réserver</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </a>
+                  {hasUpcomingSessions ? (
+                    <a
+                      href="/reservation"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-lime hover:bg-lime-light text-black font-bold text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(198,242,59,0.3)] transition-all transform hover:-translate-y-0.5"
+                    >
+                      <span>{lang === "en" ? "Book" : "Réserver"}</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-800/80 text-zinc-400 border border-white/10 text-[11px] font-medium">
+                      {lang === "en" ? "No dates scheduled" : "Aucune date prévue"}
+                    </span>
+                  )}
                 </div>
               </div>
             ))}
@@ -130,49 +146,107 @@ export const ClassesSection: React.FC = () => {
                   {t.classes.upcomingTitle}
                 </h3>
               </div>
-              <span className="w-2 h-2 rounded-full bg-lime animate-pulse" />
+              {hasUpcomingSessions && (
+                <span className="w-2 h-2 rounded-full bg-lime animate-pulse" />
+              )}
             </div>
 
-            <div className="space-y-4">
-              {t.classes.schedule.map((slot, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-xl bg-zinc-900/60 border border-white/10 hover:border-lime/30 transition-colors space-y-2"
-                >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-lime">{slot.date}</span>
-                    <span className="text-[10px] bg-white/5 px-2 py-0.5 rounded text-zinc-400">
-                      {slot.time}
-                    </span>
-                  </div>
+            {hasUpcomingSessions ? (
+              <>
+                <div className="space-y-4">
+                  {t.classes.schedule.length > 0
+                    ? t.classes.schedule.map((slot, idx) => (
+                        <div
+                          key={idx}
+                          className="p-4 rounded-xl bg-zinc-900/60 border border-white/10 hover:border-lime/30 transition-colors space-y-2"
+                        >
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-lime">{slot.date}</span>
+                            <span className="text-[10px] bg-white/5 px-2 py-0.5 rounded text-zinc-400">
+                              {slot.time}
+                            </span>
+                          </div>
 
-                  <h4 className="text-sm font-semibold text-white">
-                    {slot.title}
-                  </h4>
+                          <h4 className="text-sm font-semibold text-white">
+                            {slot.title}
+                          </h4>
 
-                  <div className="flex items-center justify-between text-xs text-zinc-400 pt-1">
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-3 h-3 text-zinc-500" />
-                      {slot.location}
-                    </span>
-                    <span className="text-emerald-400 text-[11px] font-semibold bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
-                      {slot.spots}
-                    </span>
-                  </div>
+                          <div className="flex items-center justify-between text-xs text-zinc-400 pt-1">
+                            <span className="flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-zinc-500" />
+                              {slot.location}
+                            </span>
+                            <span className="text-emerald-400 text-[11px] font-semibold bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+                              {slot.spots}
+                            </span>
+                          </div>
+                        </div>
+                      ))
+                    : activeLiveSlots.slice(0, 3).map((slot) => (
+                        <div
+                          key={slot.id}
+                          className="p-4 rounded-xl bg-zinc-900/60 border border-white/10 hover:border-lime/30 transition-colors space-y-2"
+                        >
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-lime">{slot.date}</span>
+                            <span className="text-[10px] bg-white/5 px-2 py-0.5 rounded text-zinc-400">
+                              {slot.startTime} - {slot.endTime}
+                            </span>
+                          </div>
+
+                          <h4 className="text-sm font-semibold text-white">
+                            {slot.disciplineTitle}
+                          </h4>
+
+                          <div className="flex items-center justify-between text-xs text-zinc-400 pt-1">
+                            <span className="flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-zinc-500" />
+                              {slot.location}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
                 </div>
-              ))}
-            </div>
 
-            <a
-              href="/reservation"
-              className="w-full py-3.5 px-4 rounded-full bg-lime hover:bg-lime-light text-black font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-[0_0_25px_rgba(198,242,59,0.35)] flex items-center justify-center gap-2 transform hover:-translate-y-0.5"
-            >
-              <span>{t.classes.ctaBook}</span>
-              <ArrowRight className="w-4 h-4" />
-            </a>
+                <a
+                  href="/reservation"
+                  className="w-full py-3.5 px-4 rounded-full bg-lime hover:bg-lime-light text-black font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-[0_0_25px_rgba(198,242,59,0.35)] flex items-center justify-center gap-2 transform hover:-translate-y-0.5"
+                >
+                  <span>{t.classes.ctaBook}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+              </>
+            ) : (
+              <div className="space-y-5 py-4 text-center">
+                <div className="w-12 h-12 rounded-full bg-zinc-900 border border-white/10 text-zinc-400 flex items-center justify-center mx-auto">
+                  <Calendar className="w-5 h-5" />
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-serif text-base font-bold text-white">
+                    {lang === "en"
+                      ? "No upcoming sessions scheduled"
+                      : "Aucun rendez-vous prévu actuellement"}
+                  </h4>
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    {lang === "en"
+                      ? "Ahmed Soura has no upcoming classes or workshops scheduled at the moment. Contact us to be notified of future dates."
+                      : "Ahmed Soura n'a actuellement aucun cours ni rendez-vous programmé. Contactez-nous pour être informé dès l'annonce des prochaines dates."}
+                  </p>
+                </div>
+                <a
+                  href="/contact"
+                  className="w-full py-3 px-4 rounded-full bg-zinc-900 hover:bg-zinc-800 text-white border border-white/15 hover:border-lime/50 font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2"
+                >
+                  <span>{lang === "en" ? "Contact us" : "Nous contacter"}</span>
+                  <ArrowRight className="w-4 h-4 text-lime" />
+                </a>
+              </div>
+            )}
 
             <div className="text-[11px] text-zinc-500 text-center leading-relaxed">
-              Pour des sessions d'ateliers privés ou des interventions de compagnie, contactez directement l'équipe de production.
+              {lang === "en"
+                ? "For private workshops or company collaborations, please contact the production team directly."
+                : "Pour des sessions d'ateliers privés ou des interventions de compagnie, contactez directement l'équipe de production."}
             </div>
           </div>
         </div>

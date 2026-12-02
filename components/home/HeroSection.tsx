@@ -3,10 +3,13 @@
 import React from "react";
 import Image from "next/image";
 import { useLanguage } from "@/context/LanguageContext";
+import { useBooking } from "@/context/BookingContext";
 import { ArrowRight, Heart, Sparkles, Compass } from "lucide-react";
 
 export const HeroSection: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const { slots } = useBooking();
+  const hasOpenSlots = slots.some((s) => s.isOpen);
 
   return (
     <section
@@ -50,15 +53,25 @@ export const HeroSection: React.FC = () => {
               </span>
             </div>
 
-            {/* 3 Call-to-actions */}
+            {/* Call-to-actions */}
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              <a
-                href="/reservation"
-                className="inline-flex items-center justify-center gap-2 bg-lime hover:bg-lime-light text-black font-bold text-xs sm:text-sm tracking-wider uppercase px-6 py-3.5 rounded-full shadow-[0_0_25px_rgba(198,242,59,0.35)] transition-all duration-300 transform hover:-translate-y-0.5"
-              >
-                <span>{t.hero.ctaBook}</span>
-                <ArrowRight className="w-4 h-4" />
-              </a>
+              {hasOpenSlots ? (
+                <a
+                  href="/reservation"
+                  className="inline-flex items-center justify-center gap-2 bg-lime hover:bg-lime-light text-black font-bold text-xs sm:text-sm tracking-wider uppercase px-6 py-3.5 rounded-full shadow-[0_0_25px_rgba(198,242,59,0.35)] transition-all duration-300 transform hover:-translate-y-0.5"
+                >
+                  <span>{t.hero.ctaBook}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+              ) : (
+                <a
+                  href="/contact"
+                  className="inline-flex items-center justify-center gap-2 bg-lime hover:bg-lime-light text-black font-bold text-xs sm:text-sm tracking-wider uppercase px-6 py-3.5 rounded-full shadow-[0_0_25px_rgba(198,242,59,0.35)] transition-all duration-300 transform hover:-translate-y-0.5"
+                >
+                  <span>{lang === "en" ? "Contact" : "Nous contacter"}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+              )}
 
               <a
                 href="/dons"

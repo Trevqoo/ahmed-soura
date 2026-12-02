@@ -3,10 +3,13 @@
 import React from "react";
 import Image from "next/image";
 import { useLanguage } from "@/context/LanguageContext";
+import { useBooking } from "@/context/BookingContext";
 import { Instagram, Facebook, Youtube, Mail, MapPin, Heart, MessageCircle } from "lucide-react";
 
 export const Footer: React.FC = () => {
   const { t } = useLanguage();
+  const { slots } = useBooking();
+  const hasOpenSlots = slots.some((s) => s.isOpen);
 
   const handleOpenCookieSettings = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -124,7 +127,9 @@ export const Footer: React.FC = () => {
               <li><a href="/centre-interculturel" className="hover:text-lime transition-colors">Centre Interculturel</a></li>
               <li><a href="/yongonlon-production" className="hover:text-lime transition-colors">Yongonlon Production</a></li>
               <li><a href="/boutique" className="hover:text-lime transition-colors">Boutique & Merch</a></li>
-              <li><a href="/reservation" className="hover:text-lime transition-colors">Réservations</a></li>
+              {hasOpenSlots && (
+                <li><a href="/reservation" className="hover:text-lime transition-colors">Réservations</a></li>
+              )}
               <li><a href="/dons" className="hover:text-lime transition-colors flex items-center gap-1.5"><Heart className="w-3.5 h-3.5 text-lime" /> {t.nav.support}</a></li>
             </ul>
           </div>

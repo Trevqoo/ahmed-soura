@@ -46,6 +46,21 @@ function saveServerBooking(booking: any): void {
   saveServerBookingsList(updated);
 }
 
+function hasOpenServerSlots(): boolean {
+  try {
+    const slotsFile = path.join(process.cwd(), "data", "slots.json");
+    if (fs.existsSync(slotsFile)) {
+      const parsed = JSON.parse(fs.readFileSync(slotsFile, "utf8"));
+      if (Array.isArray(parsed)) {
+        return parsed.some((s: any) => s && s.isOpen === true);
+      }
+    }
+  } catch (e) {
+    console.warn("[BOOKING SLOTS CHECK ERROR]", e);
+  }
+  return false;
+}
+
 export async function GET() {
   const bookings = loadServerBookings();
   return NextResponse.json({
@@ -87,6 +102,13 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. New booking creation
+    if (!hasOpenServerSlots()) {
+      return NextResponse.json(
+        { error: "Aucun rendez-vous ni créneau n'est actuellement ouvert à la réservation." },
+        { status: 403 }
+      );
+    }
+
     if (!body.clientName || !body.clientPhone || !body.date || !body.discipline) {
       return NextResponse.json(
         { error: "Champs obligatoires manquants: clientName, clientPhone, date, discipline." },

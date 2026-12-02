@@ -28,10 +28,11 @@ const disciplineIcons: Record<string, React.ReactNode> = {
 };
 
 export default function CoursPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const classes = t.classes;
-  const { disciplines } = useBooking();
+  const { disciplines, slots } = useBooking();
   const displayItems = disciplines && disciplines.length > 0 ? disciplines : classes.items;
+  const hasUpcomingSessions = slots.some((s) => s.isOpen) || (classes.schedule && classes.schedule.length > 0);
 
   return (
     <div className="min-h-screen bg-[#080808] text-[#f5f2eb] flex flex-col selection:bg-lime selection:text-black">
@@ -158,13 +159,30 @@ export default function CoursPage() {
 
         {/* CTA Section */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <a
-            href="/reservation"
-            className="inline-flex items-center gap-2.5 bg-lime hover:bg-lime-light text-black font-bold text-sm tracking-wider uppercase px-8 py-4 rounded-full transition-all duration-300 animate-glow-pulse hover:shadow-[0_0_30px_rgba(198,242,59,0.5)] transform hover:-translate-y-0.5"
-          >
-            <span>{classes.ctaBook}</span>
-            <ArrowUpRight className="w-4 h-4" />
-          </a>
+          {hasUpcomingSessions ? (
+            <a
+              href="/reservation"
+              className="inline-flex items-center gap-2.5 bg-lime hover:bg-lime-light text-black font-bold text-sm tracking-wider uppercase px-8 py-4 rounded-full transition-all duration-300 animate-glow-pulse hover:shadow-[0_0_30px_rgba(198,242,59,0.5)] transform hover:-translate-y-0.5"
+            >
+              <span>{classes.ctaBook}</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </a>
+          ) : (
+            <div className="max-w-xl mx-auto glassmorphism rounded-2xl p-6 sm:p-8 border border-white/10 space-y-4">
+              <p className="text-sm text-zinc-300 leading-relaxed">
+                {lang === "en"
+                  ? "No upcoming sessions are currently scheduled. Contact us to be notified as soon as new dates open."
+                  : "Aucun rendez-vous ni séance n'est programmé pour le moment. Contactez-nous pour être informé dès l'ouverture des prochaines dates."}
+              </p>
+              <a
+                href="/contact"
+                className="inline-flex items-center gap-2.5 bg-zinc-900 hover:bg-zinc-800 text-white border border-white/15 hover:border-lime/50 font-bold text-xs tracking-wider uppercase px-7 py-3.5 rounded-full transition-all"
+              >
+                <span>{lang === "en" ? "Contact us for upcoming dates" : "Être informé des prochaines dates"}</span>
+                <ArrowUpRight className="w-4 h-4 text-lime" />
+              </a>
+            </div>
+          )}
         </section>
       </main>
 

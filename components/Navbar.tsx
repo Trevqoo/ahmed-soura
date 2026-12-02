@@ -4,11 +4,14 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { useLanguage } from "@/context/LanguageContext";
 import { useCart } from "@/context/CartContext";
+import { useBooking } from "@/context/BookingContext";
 import { Menu, X, ShoppingBag, Instagram, Facebook, ArrowUpRight, Key } from "lucide-react";
 
 export const Navbar: React.FC = () => {
   const { lang, setLang, t } = useLanguage();
   const { totalItems, openCart } = useCart();
+  const { slots } = useBooking();
+  const hasOpenSlots = slots.some((s) => s.isOpen);
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -123,15 +126,17 @@ export const Navbar: React.FC = () => {
             </button>
           </div>
 
-          {/* Primary CTA Button */}
-          <a
-            href="/reservation"
-            className="flex items-center gap-1.5 bg-lime hover:bg-lime-light text-black font-bold text-[10px] 2xl:text-xs tracking-wider uppercase px-3 py-1.5 2xl:px-4 2xl:py-2 rounded-full transition-all duration-300 shadow-[0_0_20px_rgba(198,242,59,0.25)] hover:shadow-[0_0_25px_rgba(198,242,59,0.45)] transform hover:-translate-y-0.5 whitespace-nowrap"
-          >
-            <span className="2xl:hidden">{lang === "en" ? "Book" : "Réserver"}</span>
-            <span className="hidden 2xl:inline">{t.nav.bookClass}</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </a>
+          {/* Primary CTA Button (shown only when slots are open) */}
+          {hasOpenSlots && (
+            <a
+              href="/reservation"
+              className="flex items-center gap-1.5 bg-lime hover:bg-lime-light text-black font-bold text-[10px] 2xl:text-xs tracking-wider uppercase px-3 py-1.5 2xl:px-4 2xl:py-2 rounded-full transition-all duration-300 shadow-[0_0_20px_rgba(198,242,59,0.25)] hover:shadow-[0_0_25px_rgba(198,242,59,0.45)] transform hover:-translate-y-0.5 whitespace-nowrap"
+            >
+              <span className="2xl:hidden">{lang === "en" ? "Book" : "Réserver"}</span>
+              <span className="hidden 2xl:inline">{t.nav.bookClass}</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+          )}
 
           {/* Admin Direct Access Key Button (Desktop) */}
           <a
@@ -219,13 +224,15 @@ export const Navbar: React.FC = () => {
           </nav>
 
           <div className="pt-3 flex flex-col gap-3">
-            <a
-              href="/reservation"
-              onClick={() => setMobileMenuOpen(false)}
-              className="w-full text-center bg-lime text-black font-bold text-xs tracking-wider uppercase py-3.5 rounded-full shadow-lg"
-            >
-              {t.nav.bookClass}
-            </a>
+            {hasOpenSlots && (
+              <a
+                href="/reservation"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full text-center bg-lime text-black font-bold text-xs tracking-wider uppercase py-3.5 rounded-full shadow-lg"
+              >
+                {t.nav.bookClass}
+              </a>
+            )}
 
             <a
               href="/admin"

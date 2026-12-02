@@ -111,155 +111,13 @@ const defaultDisciplines: DanceDiscipline[] = [
   },
 ];
 
-// Initial realistic calendar slots for Ahmed Soura
-const defaultSlots: AvailabilitySlot[] = [
-  {
-    id: "slot-1",
-    date: "2026-10-14",
-    startTime: "10:30",
-    endTime: "12:00",
-    disciplineId: "coaching-particulier",
-    disciplineTitle: "Cours privés & Accompagnement sur-mesure",
-    level: "Sur-mesure (Débutant ou Avancé)",
-    location: "Tanzfabrik Berlin Studio 2",
-    maxCapacity: 1,
-    bookedCount: 1,
-    isOpen: true,
-  },
-  {
-    id: "slot-2",
-    date: "2026-10-14",
-    startTime: "18:30",
-    endTime: "20:00",
-    disciplineId: "danse-afro-contemporaine",
-    disciplineTitle: "Danse Afro-Contemporaine",
-    level: "Tous niveaux",
-    location: "Tanzfabrik Berlin - Kreuzberg",
-    maxCapacity: 15,
-    bookedCount: 11,
-    isOpen: true,
-  },
-  {
-    id: "slot-3",
-    date: "2026-10-16",
-    startTime: "19:00",
-    endTime: "21:00",
-    disciplineId: "danses-traditionnelles",
-    disciplineTitle: "Danses traditionnelles du Burkina Faso",
-    level: "Intermédiaire / Avancé",
-    location: "Centre Yongonlon Berlin",
-    maxCapacity: 18,
-    bookedCount: 16,
-    isOpen: true,
-  },
-  {
-    id: "slot-4",
-    date: "2026-10-17",
-    startTime: "10:00",
-    endTime: "14:00",
-    disciplineId: "corps-energie",
-    disciplineTitle: "Masterclass Intensive « Le Corps Énergie »",
-    level: "Avancé & Professionnels",
-    location: "Studio Tanzfabrik Kreuzberg",
-    maxCapacity: 14,
-    bookedCount: 8,
-    isOpen: true,
-  },
-  {
-    id: "slot-5",
-    date: "2026-10-21",
-    startTime: "18:30",
-    endTime: "20:00",
-    disciplineId: "danse-afro-contemporaine",
-    disciplineTitle: "Danse Afro-Contemporaine",
-    level: "Débutant & Curieux",
-    location: "Tanzfabrik Berlin - Kreuzberg",
-    maxCapacity: 15,
-    bookedCount: 4,
-    isOpen: true,
-  },
-  {
-    id: "slot-6",
-    date: "2026-10-21",
-    startTime: "20:15",
-    endTime: "21:45",
-    disciplineId: "ateliers-collectifs",
-    disciplineTitle: "Ateliers collectifs réguliers",
-    level: "Intermédiaire / Avancé",
-    location: "Tanzfabrik Berlin - Kreuzberg",
-    maxCapacity: 16,
-    bookedCount: 7,
-    isOpen: true,
-  },
-];
+// Initial calendar slots (empty when no upcoming sessions are scheduled)
+const defaultSlots: AvailabilitySlot[] = [];
 
-// Pre-populated bookings
-const defaultBookings: Booking[] = [
-  {
-    id: "AS-849201",
-    clientName: "Aminata Diallo",
-    clientEmail: "aminata.diallo@berlin-dance.de",
-    clientPhone: "+49 176 8923 1102",
-    discipline: "Danse Afro-Contemporaine",
-    date: "2026-10-14",
-    timeSlot: "18:30 - 20:00",
-    level: "Tous niveaux",
-    participants: 1,
-    totalPrice: "25 €",
-    paymentStatus: "Règlement sur place au studio",
-    status: "confirmed",
-    notes: "Souhaite approfondir la coordination rythmique mandingue.",
-    createdAt: "2026-09-08T14:32:00Z",
-  },
-  {
-    id: "AS-738192",
-    clientName: "Lukas Weber",
-    clientEmail: "lukas.weber@tanzberlin.org",
-    clientPhone: "+49 152 4491 8023",
-    discipline: "Masterclass Intensive « Le Corps Énergie »",
-    date: "2026-10-17",
-    timeSlot: "10:00 - 14:00",
-    level: "Avancé & Professionnels",
-    participants: 2,
-    totalPrice: "90 € (2 × 45 €)",
-    paymentStatus: "Règlement sur place au studio",
-    status: "pending",
-    notes: "Danseur contemporain en résidence à Berlin.",
-    createdAt: "2026-09-09T09:15:00Z",
-  },
-  {
-    id: "AS-629401",
-    clientName: "Clara Martin",
-    clientEmail: "clara.m@artparis.fr",
-    clientPhone: "+33 6 12 34 56 78",
-    discipline: "Danses traditionnelles du Burkina Faso",
-    date: "2026-10-16",
-    timeSlot: "19:00 - 21:00",
-    level: "Intermédiaire / Avancé",
-    participants: 1,
-    totalPrice: "30 €",
-    paymentStatus: "Règlement sur place au studio",
-    status: "pending",
-    notes: "Découverte des pas du terroir mossi.",
-    createdAt: "2026-09-09T11:40:00Z",
-  },
-  {
-    id: "AS-510934",
-    clientName: "Dr. Sophie Meyer",
-    clientEmail: "sophie.meyer@charite.de",
-    clientPhone: "+49 160 9988 7766",
-    discipline: "Cours privés & Accompagnement sur-mesure",
-    date: "2026-10-14",
-    timeSlot: "10:30 - 12:00",
-    level: "Sur-mesure (Débutant ou Avancé)",
-    participants: 1,
-    totalPrice: "70 €",
-    paymentStatus: "Règlement sur place au studio",
-    status: "confirmed",
-    notes: "Préparation d'une pièce solo de médiation.",
-    createdAt: "2026-09-07T16:20:00Z",
-  },
-];
+// Pre-populated bookings (empty by default)
+const defaultBookings: Booking[] = [];
+
+const STORAGE_RESET_KEY = "as_schedule_cleared_2026_11";
 
 const BookingContext = createContext<BookingContextType | undefined>(undefined);
 
@@ -270,22 +128,14 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const refreshServerBookings = async () => {
     try {
-      const res = await fetch("/api/bookings");
+      const res = await fetch("/api/bookings", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
         if (data.success && Array.isArray(data.bookings)) {
-          setBookings((prev) => {
-            const map = new Map<string, Booking>();
-            data.bookings.forEach((b: Booking) => map.set(b.id, b));
-            prev.forEach((b: Booking) => {
-              if (!map.has(b.id)) map.set(b.id, b);
-            });
-            const merged = Array.from(map.values());
-            try {
-              localStorage.setItem("as_bookings_data", JSON.stringify(merged));
-            } catch (e) {}
-            return merged;
-          });
+          setBookings(data.bookings);
+          try {
+            localStorage.setItem("as_bookings_data", JSON.stringify(data.bookings));
+          } catch (e) {}
         }
       }
     } catch (e) {
@@ -296,11 +146,17 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // Load from localStorage on mount + sync with backend API
   useEffect(() => {
     try {
-      const savedSlots = localStorage.getItem("as_slots_data");
-      if (savedSlots) setSlots(JSON.parse(savedSlots));
+      if (!localStorage.getItem(STORAGE_RESET_KEY)) {
+        localStorage.removeItem("as_slots_data");
+        localStorage.removeItem("as_bookings_data");
+        localStorage.setItem(STORAGE_RESET_KEY, "1");
+      } else {
+        const savedSlots = localStorage.getItem("as_slots_data");
+        if (savedSlots) setSlots(JSON.parse(savedSlots));
 
-      const savedBookings = localStorage.getItem("as_bookings_data");
-      if (savedBookings) setBookings(JSON.parse(savedBookings));
+        const savedBookings = localStorage.getItem("as_bookings_data");
+        if (savedBookings) setBookings(JSON.parse(savedBookings));
+      }
 
       const savedDisciplines = localStorage.getItem("as_disciplines_data");
       if (savedDisciplines) setDisciplines(JSON.parse(savedDisciplines));
@@ -315,10 +171,10 @@ export const BookingProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const refreshServerSlots = async () => {
     try {
-      const res = await fetch("/api/slots");
+      const res = await fetch("/api/slots", { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        if (data.success && Array.isArray(data.slots) && data.slots.length > 0) {
+        if (data.success && Array.isArray(data.slots)) {
           setSlots(data.slots);
           try {
             localStorage.setItem("as_slots_data", JSON.stringify(data.slots));
